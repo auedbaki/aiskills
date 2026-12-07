@@ -1,0 +1,17 @@
+{
+  "category": "spreadsheets",
+  "agent": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "cliVersion": "0.72.1",
+  "updatedAt": "2026-12-07T13:10:07.628Z",
+  "baseline": null,
+  "skills": {
+    "anthropics-skills--xlsx": {
+      "sha": "419ecd344b776826107eef93a9727af3772cb755",
+      "trigger": {
+        "rate": 0.8,
+        "n": 5
+      }
+    }
+  }
+}
