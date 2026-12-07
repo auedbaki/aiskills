@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Static site only: no server code, Cloudflare serves the prerendered files.
+  "name": "aiskills",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./.output/public",
+    "not_found_handling": "404-page",
+    "html_handling": "drop-trailing-slash"
+  },
+  // Custom domain: Cloudflare creates and manages the DNS record (overrides the *.auedbaki.com wildcard for this name only).
+  "routes": [{ "pattern": "aiskills.auedbaki.com", "custom_domain": true }]
+}

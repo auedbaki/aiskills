@@ -16,8 +16,8 @@ Every job opens a GitHub issue on failure. That issue list is the only thing a h
 | Secret | What | Notes |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | Eval key | **Dedicated workspace, hard spend limit.** Never a personal key. Rotate every 90 days. |
-| `CLOUDFLARE_API_TOKEN` | Pages deploy | Scope: Cloudflare Pages edit only. |
-| `CLOUDFLARE_ACCOUNT_ID` | Pages deploy | |
+| `CLOUDFLARE_API_TOKEN` | Worker deploy | Created from the "Edit Cloudflare Workers" template, limited to this account and the auedbaki.com zone. |
+| `CLOUDFLARE_ACCOUNT_ID` | Worker deploy | Not secret, stored as a secret for convenience. |
 
 ## Budgets (repo → Settings → Variables)
 
@@ -57,8 +57,9 @@ npm run generate        # static site → .output/public
 1. [x] GitHub repo `auedbaki/aiskills` created (public) and pushed.
 2. [x] Labels `autopilot` and `retest` created. Workflows are **disabled** until secrets exist (otherwise they fail nightly).
 3. [ ] Anthropic Console: new workspace "aiskills-eval", monthly spend limit (start $60), create key → repo secret `ANTHROPIC_API_KEY`.
-4. [ ] Cloudflare: Pages project `aiskills`, API token (Pages edit) → secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
-   Add custom domain `aiskills.auedbaki.com` to the Pages project. Note: the name already resolves through Cloudflare today (probably a wildcard or old record): check DNS before adding.
+4. [x] Cloudflare: site deployed as a static-assets Worker `aiskills` (Cloudflare now steers new Pages projects to Workers). Custom domain `aiskills.auedbaki.com` attached; Cloudflare manages its DNS record, which overrides the `*.auedbaki.com` wildcard (Vercel) for this name only. Config: `wrangler.jsonc`.
+   - [x] `CLOUDFLARE_ACCOUNT_ID` secret set.
+   - [ ] `CLOUDFLARE_API_TOKEN` secret (owner creates the token in the dashboard).
 5. [ ] `gh workflow enable daily.yml && gh workflow enable eval.yml && gh workflow enable health.yml`, then run `daily` manually (Actions → daily → Run). Site goes live with the catalog, no test results yet.
 6. [ ] Run `eval` manually with tier=trigger, category=spreadsheets. Check `data/spend.json` and the runs log: confirm cost per run and that skill loading is detected.
 7. [x] 9 spreadsheet tasks written, each verifier proven with a good and a bad reference solution (`benchmarks/spreadsheets/verify/selftest.py`).

@@ -13,3 +13,8 @@ dist
 data/site.json
 public/api/skills.json
 public/badges/
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example

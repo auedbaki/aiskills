@@ -20,12 +20,12 @@ jobs:
       - run: npm run scan
       - run: npm run build:data        # exits 2 if data shrank: deploy is skipped, issue opened
       - run: npm run generate
-      - name: Deploy to Cloudflare Pages
+      - name: Deploy to Cloudflare (static-assets Worker, config in wrangler.jsonc)
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy .output/public --project-name=aiskills --branch=main
+          command: deploy
       - name: Commit data
         run: |
           git config user.name "aiskills-bot"

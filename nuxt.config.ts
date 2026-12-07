@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs'
 const site = existsSync('data/site.json') ? JSON.parse(readFileSync('data/site.json', 'utf8')) : { skills: [], categories: [] }
 const dataRoutes = [
   ...site.categories.map((c: { id: string }) => `/category/${c.id}`),
-  // Pages only for trusted or tested skills (quality over bulk, and Cloudflare Pages' 20k file limit).
+  // Pages only for trusted or tested skills (quality over bulk, and Cloudflare's 20k static-asset file limit).
   ...site.skills
     .filter((s: { trusted: boolean; tested: unknown[] }) => s.trusted || s.tested.length)
     .map((s: { id: string }) => `/skill/${s.id}`),
