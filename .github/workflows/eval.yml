@@ -54,6 +54,10 @@ jobs:
           echo "code=$code" >> "$GITHUB_OUTPUT"
           # 3 = anomaly (results held), 4 = budget reached (partial saved). Both are handled below, not failures.
           if [ $code -ne 0 ] && [ $code -ne 3 ] && [ $code -ne 4 ]; then exit $code; fi
+      - name: Keep run logs for diagnosis (even on failure)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: eval-runs, path: data/runs/, if-no-files-found: ignore, retention-days: 30 }
       - name: Commit results
         run: |
           git config user.name "aiskills-bot"

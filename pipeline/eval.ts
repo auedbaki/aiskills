@@ -206,8 +206,9 @@ async function runCategory(cat: Category, skills: Skill[], stat: Record<string, 
         const { r, work } = await isolatedRun(prompt, s, null, { maxUsd: 0.5, timeoutSec: 180, readOnly: true })
         rmSync(work, { recursive: true, force: true })
         charge(r.costUsd)
-        trackRun(r.error)
         const pass = agent.loaded(s.name, r)
+        console.log(`  ${s.id} prompt ${i}: ${r.error ? 'ERROR ' + r.error.slice(0, 120) : pass ? 'loaded' : 'not loaded'} (tools: ${r.toolUses.map((t) => t.name).join(',') || 'none'}, $${r.costUsd.toFixed(4)})`)
+        trackRun(r.error)
         if (isInfraError(r.error)) {
           log({ ...base, tier, condition: s.id, skillSha: s.sha, taskId: `trigger-${i}`, trial: 0, pass: false, costUsd: r.costUsd, durationMs: r.durationMs, at: new Date().toISOString(), error: r.error })
           continue // not counted either way
@@ -233,8 +234,9 @@ async function runCategory(cat: Category, skills: Skill[], stat: Record<string, 
     const fixture = task.fixture ? join(dir, 'fixtures', task.fixture) : null
     const { r, work } = await isolatedRun(task.prompt, condition, fixture, { maxUsd: Math.min(3, remaining()), timeoutSec })
     charge(r.costUsd)
-    trackRun(r.error)
     const pass = !r.error && verify(task.verify, work, dir, 120)
+    console.log(`  ${condition?.id ?? 'baseline'} ${task.id} #${trial}: ${r.error ? 'ERROR ' + r.error.slice(0, 120) : pass ? 'pass' : 'fail'} ($${r.costUsd.toFixed(4)}, ${Math.round(r.durationMs / 1000)}s)`)
+    trackRun(r.error)
     rmSync(work, { recursive: true, force: true })
     log({ ...base, tier, condition: condition?.id ?? 'baseline', skillSha: condition?.sha, taskId: task.id, trial, pass, costUsd: r.costUsd, durationMs: r.durationMs, at: new Date().toISOString(), error: r.error })
     return isInfraError(r.error) ? null : pass // null = not counted
