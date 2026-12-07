@@ -54,12 +54,12 @@ npm run generate        # static site → .output/public
 
 ## Launch checklist (one-time, needs the owner)
 
-1. [ ] Create GitHub repo `auedbaki/aiskills` (public: free Actions minutes + transparent methodology) and push.
-2. [ ] `gh label create autopilot` (workflows tag their issues with it; issue creation fails without it).
+1. [x] GitHub repo `auedbaki/aiskills` created (public) and pushed.
+2. [x] Labels `autopilot` and `retest` created. Workflows are **disabled** until secrets exist (otherwise they fail nightly).
 3. [ ] Anthropic Console: new workspace "aiskills-eval", monthly spend limit (start $60), create key → repo secret `ANTHROPIC_API_KEY`.
 4. [ ] Cloudflare: Pages project `aiskills`, API token (Pages edit) → secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
    Add custom domain `aiskills.auedbaki.com` to the Pages project. Note: the name already resolves through Cloudflare today (probably a wildcard or old record): check DNS before adding.
-5. [ ] Run `daily` manually (Actions → daily → Run). Site goes live with the catalog, no test results yet.
+5. [ ] `gh workflow enable daily.yml && gh workflow enable eval.yml && gh workflow enable health.yml`, then run `daily` manually (Actions → daily → Run). Site goes live with the catalog, no test results yet.
 6. [ ] Run `eval` manually with tier=trigger, category=spreadsheets. Check `data/spend.json` and the runs log: confirm cost per run and that skill loading is detected.
 7. [x] 9 spreadsheet tasks written, each verifier proven with a good and a bad reference solution (`benchmarks/spreadsheets/verify/selftest.py`).
 8. [ ] Run tier=lift once by hand (9 tasks × 3 trials × (baseline + up to 5 skills) = up to 162 agent runs; the budget cap stops it early if needed).
