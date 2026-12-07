@@ -134,6 +134,8 @@ export const gemini: Agent = {
       GEMINI_CLI_HOME: home,
       GEMINI_API_KEY: process.env.GEMINI_API_KEY ?? '',
       GEMINI_CLI_NO_RELAUNCH: '1',
+      // Headless runs refuse untrusted folders. The work dir is our own throwaway temp dir.
+      GEMINI_CLI_TRUST_WORKSPACE: 'true',
     }
     return runJsonl('gemini', argv, work, env, opts.timeoutSec, (msg, acc) => {
       if (msg.type === 'tool_use') acc.toolUses.push({ name: msg.tool_name, input: msg.parameters })
