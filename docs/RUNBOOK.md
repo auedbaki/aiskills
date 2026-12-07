@@ -65,7 +65,8 @@ npm run generate        # static site → .output/public
    - [x] `CLOUDFLARE_ACCOUNT_ID` secret set.
    - [x] `CLOUDFLARE_API_TOKEN` secret set ("Edit Cloudflare Workers" template, auedbaki.com zone).
 5. [x] `daily` and `health` enabled; first daily run deployed and committed data. `eval` stays disabled until the Anthropic key exists: `gh workflow enable eval.yml`.
-6. [ ] Run `eval` manually with tier=trigger, category=spreadsheets. Check `data/spend.json` and the runs log: confirm cost per run and that skill loading is detected.
+6. [x] First trigger tests ran on Gemini CLI (gemini-3.5-flash-lite, free tier). Free quota allows about 14 agent runs/day, so the daily trigger job finishes the 19 spreadsheet skills in about a week, then lift (monthly, 1st) needs about two weeks of quota. Turning on billing for the key's project removes the wait.
+   Previously: run `eval` manually with tier=trigger, category=spreadsheets. Check `data/spend.json` and the runs log: confirm cost per run and that skill loading is detected.
 7. [x] 9 spreadsheet tasks written, each verifier proven with a good and a bad reference solution (`benchmarks/spreadsheets/verify/selftest.py`).
 8. [ ] Run tier=lift once by hand (9 tasks × 3 trials × (baseline + up to 5 skills) = up to 162 agent runs; the budget cap stops it early if needed).
 9. [ ] Only then: launch post ("We tested N spreadsheet skills: X did nothing") on Show HN, r/ClaudeAI, X.
