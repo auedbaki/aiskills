@@ -56,6 +56,7 @@ export interface CategoryResult {
   agent: 'claude' | 'gemini'
   model: string
   cliVersion: string
+  methodVersion: number
   updatedAt: string
   baseline: { passRate: number; n: number } | null
   skills: Record<

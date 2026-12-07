@@ -156,10 +156,10 @@ async function runCategory(cat: Category, skills: Skill[], stat: Record<string, 
   const dir = p('benchmarks', cat.id)
   const resultFile = p('data/results', `${cat.id}.${agent.id}.json`)
   const prev = readJson<CategoryResult | null>(resultFile, null)
-  const sameVersion = prev?.model === agent.model && prev?.cliVersion === cliVersion
+  const sameVersion = prev?.model === agent.model && prev?.cliVersion === cliVersion && prev?.methodVersion === config.eval.methodVersion
   const result: CategoryResult = sameVersion
     ? structuredClone(prev!)
-    : { category: cat.id, agent: agent.id, model: agent.model, cliVersion, updatedAt: '', baseline: null, skills: {} }
+    : { category: cat.id, agent: agent.id, model: agent.model, cliVersion, methodVersion: config.eval.methodVersion, updatedAt: '', baseline: null, skills: {} }
 
   let list = members(cat, skills, stat)
   if (tier === 'lift') {
@@ -212,7 +212,14 @@ async function runCategory(cat: Category, skills: Skill[], stat: Record<string, 
           save()
           throw new BudgetReached()
         }
-        const { r, work } = await isolatedRun(prompt, s, null, { maxUsd: 0.5, timeoutSec: 180, readOnly: true })
+        // Stop as soon as the question is answered: Gemini's plan mode is not truly read-only, so an
+        // unbounded trigger run would do the whole task (slow, costly, and beside the point).
+        const { r, work } = await isolatedRun(prompt, s, null, {
+          maxUsd: 0.5,
+          timeoutSec: 180,
+          readOnly: true,
+          stopWhen: (run) => agent.loaded(s.name, run) || run.toolUses.length >= config.eval.triggerMaxToolCalls,
+        })
         rmSync(work, { recursive: true, force: true })
         charge(r.costUsd)
         const pass = agent.loaded(s.name, r)

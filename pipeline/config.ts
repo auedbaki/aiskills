@@ -25,12 +25,16 @@ export const config = {
   },
 
   eval: {
+    // Bump when the measuring method changes: cached results from older methods are re-measured.
+    methodVersion: 2,
+    // Trigger test ends once the skill loads, or after this many tool calls without loading it.
+    triggerMaxToolCalls: 10,
+    // Charged for runs that end without reporting usage (stopped early or timed out). Deliberately high.
+    unreportedRunUsd: Number(process.env.UNREPORTED_RUN_USD ?? 0.1),
     trials: Number(process.env.TRIALS ?? 3),
     liftTopN: Number(process.env.LIFT_TOP_N ?? 5),
     // Lift tests only for skills that loaded on at least this share of the category's trigger prompts.
     minTriggerRateForLift: 0.4,
-    triggerMaxTurns: 3,
-    liftMaxTurns: 30,
     timeoutSec: 600,
     // Baseline pass rate moving more than this between runs = hold results, open an issue.
     anomalyThreshold: 0.2,

@@ -16,6 +16,8 @@ export interface RunOpts {
   timeoutSec: number
   /** Trigger tests: read-only, the agent only needs to decide whether to load a skill. */
   readOnly?: boolean
+  /** Checked after every tool call; returning true ends the run early (not an error). */
+  stopWhen?: (r: AgentRun) => boolean
 }
 
 export interface Agent {
@@ -37,6 +39,7 @@ function runJsonl(
   env: Record<string, string>,
   timeoutSec: number,
   onEvent: (msg: any, acc: AgentRun) => void,
+  stopWhen?: (r: AgentRun) => boolean,
 ): Promise<AgentRun> {
   return new Promise((resolve) => {
     const started = Date.now()
@@ -44,6 +47,7 @@ function runJsonl(
     const child = spawn(cmd, argv, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] })
     let buf = ''
     let stderr = ''
+    let stopped = false
     const timer = setTimeout(() => {
       acc.error = 'timeout'
       child.kill('SIGKILL')
@@ -59,12 +63,18 @@ function runJsonl(
         } catch {
           // non-JSON line
         }
+        if (!stopped && stopWhen?.(acc)) {
+          stopped = true
+          child.kill('SIGTERM')
+        }
       }
     })
     child.stderr.on('data', (c) => (stderr += c))
     child.on('close', (code) => {
       clearTimeout(timer)
-      if (code !== 0 && !acc.error) acc.error = `exit ${code}: ${stderr.slice(-300)}`
+      if (code !== 0 && !acc.error && !stopped) acc.error = `exit ${code}: ${stderr.slice(-300)}`
+      // Runs we end early (or that time out) never report usage. Charge an estimate so budgets still hold.
+      if (acc.costUsd === 0 && (stopped || acc.error === 'timeout')) acc.costUsd = config.eval.unreportedRunUsd
       acc.durationMs = Date.now() - started
       resolve(acc)
     })
@@ -105,7 +115,7 @@ export const claude: Agent = {
         acc.costUsd = msg.total_cost_usd ?? 0
         if (msg.is_error) acc.error = msg.subtype ?? 'error'
       }
-    })
+    }, opts.stopWhen)
   },
   loaded: (name, r) =>
     r.toolUses.some((t) => {
@@ -147,7 +157,7 @@ export const gemini: Agent = {
         if (msg.status === 'error') acc.error = msg.error?.message?.slice(0, 300) ?? 'error'
       }
       if (msg.type === 'error' && !acc.error) acc.error = String(msg.message ?? 'error').slice(0, 300)
-    })
+    }, opts.stopWhen)
   },
   loaded: (name, r) =>
     r.toolUses.some((t) => {
