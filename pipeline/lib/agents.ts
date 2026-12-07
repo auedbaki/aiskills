@@ -72,7 +72,9 @@ function runJsonl(
     child.stderr.on('data', (c) => (stderr += c))
     child.on('close', (code) => {
       clearTimeout(timer)
-      if (code !== 0 && !acc.error && !stopped) acc.error = `exit ${code}: ${stderr.slice(-300)}`
+      // We ended it on purpose: whatever "cancelled" error the CLI printed is not a failure.
+      if (stopped) delete acc.error
+      else if (code !== 0 && !acc.error) acc.error = `exit ${code}: ${stderr.slice(-300)}`
       // Runs we end early (or that time out) never report usage. Charge an estimate so budgets still hold.
       if (acc.costUsd === 0 && (stopped || acc.error === 'timeout')) acc.costUsd = config.eval.unreportedRunUsd
       acc.durationMs = Date.now() - started
