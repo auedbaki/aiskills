@@ -63,13 +63,16 @@ jobs:
           git push
       - name: Anomaly issue
         if: steps.eval.outputs.code == '3'
-        run: gh issue create --title "Anomaly: baseline moved $(date -u +%F)" --body "Results held in data/results/*.pending.json. See RUNBOOK." --label autopilot --assignee "${{ github.repository_owner }}"
+        run: |
+          gh issue create --title "Anomaly: baseline moved $(date -u +%F)" --body "Results held in data/results/*.pending.json. See RUNBOOK." --label autopilot --assignee "${{ github.repository_owner }}"
         env: { GH_TOKEN: '${{ github.token }}' }
       - name: Budget issue
         if: steps.eval.outputs.code == '4'
-        run: gh issue create --title "Eval budget reached $(date -u +%F)" --body "Partial results saved. See data/spend.json." --label autopilot --assignee "${{ github.repository_owner }}"
+        run: |
+          gh issue create --title "Eval budget reached $(date -u +%F)" --body "Partial results saved. See data/spend.json." --label autopilot --assignee "${{ github.repository_owner }}"
         env: { GH_TOKEN: '${{ github.token }}' }
       - name: Failure issue
         if: failure()
-        run: gh issue create --title "eval run failed $(date -u +%F)" --body "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" --label autopilot --assignee "${{ github.repository_owner }}"
+        run: |
+          gh issue create --title "eval run failed $(date -u +%F)" --body "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" --label autopilot --assignee "${{ github.repository_owner }}"
         env: { GH_TOKEN: '${{ github.token }}' }
