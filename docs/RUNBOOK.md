@@ -59,8 +59,8 @@ npm run generate        # static site → .output/public
 3. [ ] Anthropic Console: new workspace "aiskills-eval", monthly spend limit (start $60), create key → repo secret `ANTHROPIC_API_KEY`.
 4. [x] Cloudflare: site deployed as a static-assets Worker `aiskills` (Cloudflare now steers new Pages projects to Workers). Custom domain `aiskills.auedbaki.com` attached; Cloudflare manages its DNS record, which overrides the `*.auedbaki.com` wildcard (Vercel) for this name only. Config: `wrangler.jsonc`.
    - [x] `CLOUDFLARE_ACCOUNT_ID` secret set.
-   - [ ] `CLOUDFLARE_API_TOKEN` secret (owner creates the token in the dashboard).
-5. [ ] `gh workflow enable daily.yml && gh workflow enable eval.yml && gh workflow enable health.yml`, then run `daily` manually (Actions → daily → Run). Site goes live with the catalog, no test results yet.
+   - [x] `CLOUDFLARE_API_TOKEN` secret set ("Edit Cloudflare Workers" template, auedbaki.com zone).
+5. [x] `daily` and `health` enabled; first daily run deployed and committed data. `eval` stays disabled until the Anthropic key exists: `gh workflow enable eval.yml`.
 6. [ ] Run `eval` manually with tier=trigger, category=spreadsheets. Check `data/spend.json` and the runs log: confirm cost per run and that skill loading is detected.
 7. [x] 9 spreadsheet tasks written, each verifier proven with a good and a bad reference solution (`benchmarks/spreadsheets/verify/selftest.py`).
 8. [ ] Run tier=lift once by hand (9 tasks × 3 trials × (baseline + up to 5 skills) = up to 162 agent runs; the budget cap stops it early if needed).
