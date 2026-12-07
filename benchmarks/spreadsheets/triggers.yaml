@@ -1,0 +1,7 @@
+# Requests a user would type. A good spreadsheet skill should load for all of them.
+prompts:
+  - "Turn data.csv into an Excel file with a totals row."
+  - "Make me an xlsx budget tracker with monthly columns and formulas."
+  - "Open report.xlsx and add a chart of revenue by month."
+  - "I need a spreadsheet that calculates loan EMI for different interest rates."
+  - "Clean up this Excel sheet: fix the headers and remove empty rows."

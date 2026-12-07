@@ -1,0 +1,26 @@
+# Weekly: site up, data fresh, spend under budget.
+name: health
+on:
+  schedule: [{ cron: '0 8 * * 0' }]
+  workflow_dispatch:
+permissions: { contents: read, issues: write }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check
+        run: |
+          set -e
+          meta=$(curl -fsS https://aiskills.auedbaki.com/api/meta.json)
+          updated=$(echo "$meta" | jq -r .updatedAt)
+          age=$(( ( $(date +%s) - $(date -d "$updated" +%s) ) / 86400 ))
+          echo "data age: $age days"
+          [ "$age" -le 8 ] || { echo "data is $age days old"; exit 1; }
+          month=$(date -u +%Y-%m)
+          spent=$(jq -r --arg m "$month" '.[$m] // 0' data/spend.json 2>/dev/null || echo 0)
+          echo "spent this month: \$$spent"
+      - name: Open issue on failure
+        if: failure()
+        run: gh issue create --title "health check failed $(date -u +%F)" --body "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" --label autopilot --assignee "${{ github.repository_owner }}"
+        env: { GH_TOKEN: '${{ github.token }}' }

@@ -1,0 +1,8 @@
+id: lookup-invoice
+fixture: invoice
+prompt: >
+  Create invoice.xlsx with a sheet "Prices" (from prices.csv) and a sheet "Orders" (from orders.csv).
+  On Orders add a "price" column that looks up each sku's price from the Prices sheet using VLOOKUP
+  or INDEX/MATCH (not XLOOKUP), and a "line_total" column = qty × price. Below the orders, add a
+  cell labelled "Grand Total" with the sum of line_total next to it. All computed cells must be formulas.
+verify: python3 "$BENCH_DIR/verify/lookup_invoice.py"

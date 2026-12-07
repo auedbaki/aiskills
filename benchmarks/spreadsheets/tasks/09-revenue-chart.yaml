@@ -1,0 +1,6 @@
+id: revenue-chart
+fixture: chart
+prompt: >
+  Create chart.xlsx with a sheet "Revenue" containing the Region and Revenue columns from regions.csv,
+  and a bar or column chart of revenue by region on that same sheet with the title "Revenue by Region".
+verify: python3 "$BENCH_DIR/verify/revenue_chart.py"

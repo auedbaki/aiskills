@@ -1,0 +1,7 @@
+id: add-margin
+fixture: margin
+prompt: >
+  In report.xlsx, add a "Margin" column to the Products sheet equal to (Revenue - Cost) / Revenue,
+  as a formula in every product row, formatted as a percentage. Do not change any existing values
+  or the Notes sheet. Save the file in place as report.xlsx.
+verify: python3 "$BENCH_DIR/verify/add_margin.py"

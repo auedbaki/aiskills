@@ -1,0 +1,8 @@
+id: clean-csv
+fixture: clean
+prompt: >
+  Clean messy.csv into clean.xlsx with one sheet named "Clean" and headers date, customer, amount.
+  Trim whitespace in headers and values, drop blank rows and exact duplicate rows, store dates as
+  real Excel dates (not text), store amounts as numbers (remove the ₹ sign and thousands separators),
+  and sort by date ascending.
+verify: python3 "$BENCH_DIR/verify/clean_csv.py"

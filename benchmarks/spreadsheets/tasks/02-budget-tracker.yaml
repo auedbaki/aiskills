@@ -1,0 +1,7 @@
+id: budget-tracker
+fixture: budget
+prompt: >
+  Create budget.xlsx: one sheet "Budget" with rows Rent, Food, Transport, Utilities and a
+  "Total" row, and columns Jan to Jun plus a "Total" column. Fill Rent with 20000, Food 8000,
+  Transport 3000, Utilities 2500 for every month. Every total must be a SUM formula.
+verify: python3 "$BENCH_DIR/verify/budget_tracker.py"

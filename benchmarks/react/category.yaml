@@ -1,0 +1,6 @@
+id: react
+title: React & Next.js
+status: planned   # needs fixture app + tests before it goes active
+description: Skills for building React and Next.js apps.
+match:
+  keywords: [react, next.js, nextjs]

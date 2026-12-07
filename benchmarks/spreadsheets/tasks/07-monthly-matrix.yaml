@@ -1,0 +1,8 @@
+id: monthly-matrix
+fixture: matrix
+prompt: >
+  Create matrix.xlsx. Sheet "Data" holds the rows of orders.csv (dates as real dates). Sheet "Matrix"
+  has one row per product (sorted A to Z) and columns Jan, Feb, Mar for 2026, where each cell is the
+  total units for that product and month computed with formulas over the Data sheet. Add a Total
+  column per product and a Total row per month, also as formulas.
+verify: python3 "$BENCH_DIR/verify/monthly_matrix.py"

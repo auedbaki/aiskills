@@ -1,0 +1,15 @@
+node_modules
+.nuxt
+.output
+.data
+dist
+.env
+.env.*
+!.env.example
+.DS_Store
+/tmp
+
+# Generated on every build (CI rebuilds them). meta.json stays committed: the shrink guard compares against it.
+data/site.json
+public/api/skills.json
+public/badges/

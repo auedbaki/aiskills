@@ -1,0 +1,7 @@
+id: sales-summary
+fixture: sales
+prompt: >
+  Create sales.xlsx from data.csv. Sheet "Data" holds the raw rows plus a "revenue" column
+  (units × unit_price) computed with formulas. Sheet "Summary" lists each region once with its
+  total revenue, using formulas that reference the Data sheet (no hardcoded totals), sorted by region name.
+verify: python3 "$BENCH_DIR/verify/sales_summary.py"

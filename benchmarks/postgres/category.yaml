@@ -1,0 +1,6 @@
+id: postgres
+title: Postgres & SQL
+status: planned   # needs tasks + a seeded database fixture before it goes active
+description: Skills for writing SQL, designing schemas and tuning Postgres.
+match:
+  keywords: [postgres, postgresql, sql, supabase]

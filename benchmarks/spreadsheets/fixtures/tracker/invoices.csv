@@ -1,0 +1,6 @@
+invoice,client,amount,status
+INV-001,Asha Traders,12000,Paid
+INV-002,Kiran Stores,8500,Pending
+INV-003,Mehta & Sons,22000,Overdue
+INV-004,Patel Retail,4300,Pending
+INV-005,Asha Traders,9100,Paid

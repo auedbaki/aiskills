@@ -1,0 +1,7 @@
+id: loan-emi
+fixture: emi
+prompt: >
+  Create emi.xlsx with a sheet "EMI" comparing a loan of 500000 over 60 months at annual interest
+  rates of 8%, 9%, 10%, 11% and 12%. One row per rate with: the rate, the monthly EMI, and the total
+  interest paid over the loan. EMI and total interest must be Excel formulas, not typed numbers.
+verify: python3 "$BENCH_DIR/verify/loan_emi.py"

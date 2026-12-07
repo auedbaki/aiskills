@@ -1,0 +1,24 @@
+# Trusted creators. Skills from these repos are marked `trusted` and always discovered.
+# Topic search (pipeline/config.ts) adds community repos above a star threshold.
+# Add a repo here only after looking at it once by hand.
+repos:
+  - anthropics/skills
+  - openai/skills
+  - google-gemini/gemini-skills
+  - microsoft/skills
+  - vercel-labs/agent-skills
+  - cloudflare/skills
+  - supabase/agent-skills
+  - neondatabase/agent-skills
+  - huggingface/skills
+  - stripe/ai
+  - expo/skills
+  - remotion-dev/skills
+  - hashicorp/agent-skills
+  - getsentry/skills
+  - trailofbits/skills
+  - callstackincubator/agent-skills
+  - obra/superpowers
+
+# Repos never to list (spam, forks of the above, mirrors of other people's work).
+block: []

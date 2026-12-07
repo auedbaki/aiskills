@@ -1,0 +1,8 @@
+id: invoice-tracker
+fixture: tracker
+prompt: >
+  Create tracker.xlsx with a sheet "Invoices" holding the rows from invoices.csv under the headers
+  Invoice, Client, Amount, Status. Make the Status column a dropdown that only allows Paid, Pending
+  or Overdue, applied from row 2 down to at least row 100 so new invoices get it too.
+  Freeze the header row.
+verify: python3 "$BENCH_DIR/verify/invoice_tracker.py"

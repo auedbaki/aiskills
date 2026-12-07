@@ -1,0 +1,12 @@
+name: Request a re-test
+description: You maintain a skill and think a result is wrong or out of date.
+labels: [retest]
+body:
+  - type: input
+    id: skill
+    attributes: { label: Skill page URL, placeholder: 'https://aiskills.auedbaki.com/skill/...' }
+    validations: { required: true }
+  - type: textarea
+    id: why
+    attributes: { label: What changed or what looks wrong? }
+    validations: { required: true }

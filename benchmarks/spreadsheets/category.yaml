@@ -1,0 +1,8 @@
+id: spreadsheets
+title: Spreadsheets (Excel / xlsx)
+status: active
+description: Skills that create, edit or analyse Excel files.
+match:
+  keywords: [xlsx, excel, spreadsheet]
+  include: []
+  exclude: []
