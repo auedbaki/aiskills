@@ -1,7 +1,9 @@
 {
-  "updatedAt": "2026-12-07T10:51:50.034Z",
-  "skills": 4485,
+  "updatedAt": "2026-12-07T13:38:11.687Z",
+  "skills": 4484,
   "creators": 103,
-  "tested": 0,
-  "agents": []
+  "tested": 3,
+  "agents": [
+    "gemini · gemini-3.5-flash-lite"
+  ]
 }
