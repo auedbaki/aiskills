@@ -7,7 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tier: { type: choice, options: [trigger, lift], default: trigger }
+      agent: { type: choice, options: [gemini, claude], default: gemini }
       category: { type: string, required: false }
+      skill: { type: string, required: false, description: 'Only this skill id (for a small first run)' }
 concurrency: { group: data, cancel-in-progress: false }
 permissions: { contents: write, issues: write }
 
@@ -18,7 +20,11 @@ jobs:
     container: { image: 'node:22-bookworm' }
     env:
       AISKILLS_SANDBOX: '1'
+      EVAL_AGENT: ${{ inputs.agent || vars.EVAL_AGENT || 'gemini' }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_PRICE_IN: ${{ vars.GEMINI_PRICE_IN || '1' }}
+      GEMINI_PRICE_OUT: ${{ vars.GEMINI_PRICE_OUT || '6' }}
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       MAX_USD_PER_RUN: ${{ vars.MAX_USD_PER_RUN || '10' }}
       MAX_USD_PER_MONTH: ${{ vars.MAX_USD_PER_MONTH || '60' }}
@@ -30,7 +36,7 @@ jobs:
         run: |
           apt-get update -qq
           apt-get install -y -qq python3 python3-openpyxl libreoffice-calc-nogui gh git > /dev/null
-          npm i -g @anthropic-ai/claude-code
+          npm i -g @anthropic-ai/claude-code @google/gemini-cli@0.72.1
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - run: npm ci
       - name: Verifier self-tests (broken verifiers must never publish results)
@@ -43,7 +49,7 @@ jobs:
             if [ "${{ github.event.schedule }}" = "0 6 1 * *" ]; then TIER=lift; else TIER=trigger; fi
           fi
           set +e
-          npm run eval -- --tier "$TIER" ${{ inputs.category && format('--category {0}', inputs.category) || '' }}
+          npm run eval -- --tier "$TIER" ${{ inputs.category && format('--category {0}', inputs.category) || '' }} ${{ inputs.skill && format('--skill {0}', inputs.skill) || '' }}
           code=$?
           echo "code=$code" >> "$GITHUB_OUTPUT"
           # 3 = anomaly (results held), 4 = budget reached (partial saved). Both are handled below, not failures.

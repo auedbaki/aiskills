@@ -36,6 +36,7 @@ export interface StaticResult {
 
 export interface RunRecord {
   category: string
+  agent: 'claude' | 'gemini'
   tier: 'trigger' | 'lift'
   condition: string // 'baseline' or a skill id
   skillSha?: string
@@ -52,6 +53,7 @@ export interface RunRecord {
 
 export interface CategoryResult {
   category: string
+  agent: 'claude' | 'gemini'
   model: string
   cliVersion: string
   updatedAt: string

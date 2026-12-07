@@ -4,7 +4,7 @@
 //
 // Real runs only inside a sandbox (CI container, AISKILLS_SANDBOX=1). Locally use --dry-run.
 // Exit codes: 0 ok, 1 error, 3 anomaly (results held), 4 budget reached (partial results saved).
-import { spawn, execSync } from 'node:child_process'
+import { execSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync, appendFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
@@ -14,6 +14,7 @@ import { raw } from './lib/github.ts'
 import { p, readJson, readYaml, writeJson } from './lib/io.ts'
 import { lift } from './lib/stats.ts'
 import { inCategory, type Category } from './lib/category.ts'
+import { agents, type Agent, type RunOpts } from './lib/agents.ts'
 import type { CategoryResult, RunRecord, Skill, StaticResult } from './lib/types.ts'
 
 interface Task {
@@ -37,6 +38,24 @@ const dryRun = args['dry-run']!
 
 class BudgetReached extends Error {}
 
+// Agent/API errors (bad model, quota, auth) must never be scored as "skill did not load" or "task failed".
+// Timeouts are different: the agent ran and was too slow, which is a real failure.
+let runs = 0
+let infraErrors = 0
+let firstInfraError = ''
+const isInfraError = (e?: string) => !!e && e !== 'timeout'
+function trackRun(error?: string) {
+  runs++
+  if (isInfraError(error)) {
+    infraErrors++
+    firstInfraError ||= error!
+  }
+  // Fail fast once enough runs exist to judge: more than 20% broken means results would be junk.
+  if (runs >= 5 && infraErrors / runs > 0.2) {
+    throw new Error(`agent runs failing (${infraErrors}/${runs}), nothing saved for this batch. First error: ${firstInfraError}`)
+  }
+}
+
 // ---------- budget ----------
 const month = new Date().toISOString().slice(0, 7)
 const spendFile = p('data/spend.json')
@@ -51,85 +70,25 @@ function remaining() {
   return Math.min(config.budget.perRunUsd - runSpent, config.budget.perMonthUsd - (spend[month] ?? 0))
 }
 
-// ---------- claude ----------
-const cliVersion = dryRun ? 'dry-run' : execSync('claude --version').toString().trim()
+// ---------- agent ----------
+const agent: Agent = agents[config.agent]
+if (!agent) throw new Error(`unknown EVAL_AGENT ${config.agent}`)
+const cliVersion = dryRun ? 'dry-run' : agent.version()
 
-interface ClaudeResult {
-  costUsd: number
-  durationMs: number
-  toolUses: { name: string; input: unknown }[]
-  error?: string
-}
-
-function runClaude(cwd: string, prompt: string, opts: { maxUsd: number; timeoutSec: number; tools?: string[] }): Promise<ClaudeResult> {
-  // Fresh config dir per run: no user skills, plugins, memory or OAuth login leak in.
-  const configDir = mkdtempSync(join(tmpdir(), 'aiskills-cfg-'))
-  const argv = [
-    '-p', prompt,
-    '--output-format', 'stream-json', '--verbose',
-    '--model', config.model,
-    '--max-budget-usd', opts.maxUsd.toFixed(2),
-    '--setting-sources', 'project',
-    '--strict-mcp-config',
-    ...(opts.tools ? ['--allowedTools', ...opts.tools] : ['--permission-mode', 'bypassPermissions']),
-  ]
-  const env = {
-    PATH: process.env.PATH!,
-    HOME: configDir,
-    CLAUDE_CONFIG_DIR: configDir,
-    ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY!,
-    IS_SANDBOX: '1',
-    DISABLE_TELEMETRY: '1',
-    DISABLE_AUTOUPDATER: '1',
-  }
-
-  return new Promise((resolve) => {
-    const started = Date.now()
-    const child = spawn('claude', argv, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] })
-    const toolUses: ClaudeResult['toolUses'] = []
-    let costUsd = 0
-    let buf = ''
-    let stderr = ''
-    let error: string | undefined
-
-    const timer = setTimeout(() => {
-      error = 'timeout'
-      child.kill('SIGKILL')
-    }, opts.timeoutSec * 1000)
-
-    child.stdout.on('data', (chunk) => {
-      buf += chunk
-      let nl
-      while ((nl = buf.indexOf('\n')) >= 0) {
-        const line = buf.slice(0, nl)
-        buf = buf.slice(nl + 1)
-        try {
-          const msg = JSON.parse(line)
-          if (msg.type === 'assistant') {
-            for (const c of msg.message?.content ?? []) if (c.type === 'tool_use') toolUses.push({ name: c.name, input: c.input })
-          }
-          if (msg.type === 'result') {
-            costUsd = msg.total_cost_usd ?? 0
-            if (msg.is_error) error = msg.subtype ?? 'error'
-          }
-        } catch {
-          // non-JSON line, ignore
-        }
-      }
-    })
-    child.stderr.on('data', (c) => (stderr += c))
-    child.on('close', (code) => {
-      clearTimeout(timer)
-      rmSync(configDir, { recursive: true, force: true })
-      if (code !== 0 && !error) error = `exit ${code}: ${stderr.slice(0, 300)}`
-      resolve({ costUsd, durationMs: Date.now() - started, toolUses, error })
-    })
-  })
+/** One isolated run: fresh work dir (task fixture) + fresh home (agent config), skill installed where the agent looks. */
+async function isolatedRun(prompt: string, skill: Skill | null, fixture: string | null, opts: RunOpts) {
+  const work = mkdtempSync(join(tmpdir(), 'aiskills-run-'))
+  const home = mkdtempSync(join(tmpdir(), 'aiskills-home-'))
+  if (fixture) cpSync(fixture, work, { recursive: true })
+  if (skill) await installSkill(skill, agent.skillsDir(work, home))
+  const r = await agent.run(work, home, prompt, opts)
+  rmSync(home, { recursive: true, force: true })
+  return { r, work }
 }
 
 // ---------- helpers ----------
-async function installSkill(s: Skill, workdir: string) {
-  const target = join(workdir, '.claude', 'skills', s.name)
+async function installSkill(s: Skill, skillsDir: string) {
+  const target = join(skillsDir, s.name)
   for (const f of s.files) {
     const content = await raw(s.repo, s.branch, s.dir ? `${s.dir}/${f}` : f)
     if (content === null) continue
@@ -138,17 +97,10 @@ async function installSkill(s: Skill, workdir: string) {
   }
 }
 
-function skillWasLoaded(s: Skill, r: ClaudeResult) {
-  return r.toolUses.some((t) => {
-    const input = JSON.stringify(t.input ?? '')
-    return (t.name === 'Skill' && input.includes(s.name)) || (t.name === 'Read' && input.includes(`skills/${s.name}/SKILL.md`))
-  })
-}
-
 // Verifiers live outside the work dir (BENCH_DIR) so the agent cannot read or edit them.
 function verify(cmd: string, cwd: string, benchDir: string, timeoutSec: number) {
   try {
-    execSync(cmd, { cwd, stdio: 'pipe', timeout: timeoutSec * 1000, env: { ...process.env, ANTHROPIC_API_KEY: '', BENCH_DIR: benchDir } })
+    execSync(cmd, { cwd, stdio: 'pipe', timeout: timeoutSec * 1000, env: { ...process.env, ANTHROPIC_API_KEY: '', GEMINI_API_KEY: '', BENCH_DIR: benchDir } })
     return true
   } catch {
     return false
@@ -167,7 +119,7 @@ function members(cat: Category, skills: Skill[], stat: Record<string, StaticResu
 async function main() {
   if (!dryRun) {
     if (process.env.AISKILLS_SANDBOX !== '1') throw new Error('Real runs execute untrusted skills. Run in CI (AISKILLS_SANDBOX=1) or use --dry-run.')
-    if (!process.env.ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY missing (use the dedicated eval key).')
+    if (!process.env[agent.keyEnv]) throw new Error(`${agent.keyEnv} missing (use the dedicated eval key).`)
   }
 
   const skills = readJson<Skill[]>(p('data/skills.json'), [])
@@ -193,12 +145,12 @@ async function main() {
 
 async function runCategory(cat: Category, skills: Skill[], stat: Record<string, StaticResult>): Promise<boolean> {
   const dir = p('benchmarks', cat.id)
-  const resultFile = p('data/results', `${cat.id}.json`)
+  const resultFile = p('data/results', `${cat.id}.${agent.id}.json`)
   const prev = readJson<CategoryResult | null>(resultFile, null)
-  const sameVersion = prev?.model === config.model && prev?.cliVersion === cliVersion
+  const sameVersion = prev?.model === agent.model && prev?.cliVersion === cliVersion
   const result: CategoryResult = sameVersion
     ? structuredClone(prev!)
-    : { category: cat.id, model: config.model, cliVersion, updatedAt: '', baseline: null, skills: {} }
+    : { category: cat.id, agent: agent.id, model: agent.model, cliVersion, updatedAt: '', baseline: null, skills: {} }
 
   let list = members(cat, skills, stat)
   if (tier === 'lift') {
@@ -225,17 +177,17 @@ async function runCategory(cat: Category, skills: Skill[], stat: Record<string, 
       : []
 
   const planned = tier === 'trigger' ? todo.length * prompts.length : (todo.length + 1) * tasks.length * config.eval.trials
-  console.log(`[${cat.id}] tier=${tier} members=${list.length} todo=${todo.length} runs=${planned}`)
+  console.log(`[${cat.id}] agent=${agent.id} model=${agent.model} tier=${tier} members=${list.length} todo=${todo.length} runs=${planned}`)
   if (dryRun) {
     for (const s of todo) console.log(`  - ${s.id} (static ${stat[s.id]?.score})`)
     return false
   }
   if (!todo.length) return false
 
-  const runsFile = p('data/runs', `${cat.id}-${month}.jsonl`)
+  const runsFile = p('data/runs', `${cat.id}-${agent.id}-${month}.jsonl`)
   mkdirSync(dirname(runsFile), { recursive: true })
   const log = (r: RunRecord) => appendFileSync(runsFile, JSON.stringify(r) + '\n')
-  const base = { category: cat.id, tier, model: config.model, cliVersion }
+  const base = { category: cat.id, agent: agent.id, tier, model: agent.model, cliVersion }
 
   const save = () => {
     result.updatedAt = new Date().toISOString()
@@ -245,21 +197,27 @@ async function runCategory(cat: Category, skills: Skill[], stat: Record<string, 
   if (tier === 'trigger') {
     for (const s of todo) {
       let hits = 0
+      let counted = 0
       for (const [i, prompt] of prompts.entries()) {
         if (remaining() < 0.5) {
           save()
           throw new BudgetReached()
         }
-        const work = mkdtempSync(join(tmpdir(), 'aiskills-run-'))
-        await installSkill(s, work)
-        const r = await runClaude(work, prompt, { maxUsd: 0.5, timeoutSec: 120, tools: ['Skill', 'Read', 'Glob'] })
+        const { r, work } = await isolatedRun(prompt, s, null, { maxUsd: 0.5, timeoutSec: 180, readOnly: true })
         rmSync(work, { recursive: true, force: true })
         charge(r.costUsd)
-        const pass = skillWasLoaded(s, r)
+        trackRun(r.error)
+        const pass = agent.loaded(s.name, r)
+        if (isInfraError(r.error)) {
+          log({ ...base, tier, condition: s.id, skillSha: s.sha, taskId: `trigger-${i}`, trial: 0, pass: false, costUsd: r.costUsd, durationMs: r.durationMs, at: new Date().toISOString(), error: r.error })
+          continue // not counted either way
+        }
+        counted++
         if (pass) hits++
         log({ ...base, tier, condition: s.id, skillSha: s.sha, taskId: `trigger-${i}`, trial: 0, pass, costUsd: r.costUsd, durationMs: r.durationMs, at: new Date().toISOString(), error: r.error })
       }
-      result.skills[s.id] = { ...result.skills[s.id], sha: s.sha, trigger: { rate: hits / prompts.length, n: prompts.length } }
+      if (counted === 0) continue // every run for this skill errored: record nothing
+      result.skills[s.id] = { ...result.skills[s.id], sha: s.sha, trigger: { rate: hits / counted, n: counted } }
       save()
     }
     return false
@@ -271,25 +229,27 @@ async function runCategory(cat: Category, skills: Skill[], stat: Record<string, 
       save()
       throw new BudgetReached()
     }
-    const work = mkdtempSync(join(tmpdir(), 'aiskills-run-'))
-    if (task.fixture) cpSync(join(dir, 'fixtures', task.fixture), work, { recursive: true })
-    if (condition) await installSkill(condition, work)
     const timeoutSec = task.timeoutSec ?? config.eval.timeoutSec
-    const r = await runClaude(work, task.prompt, { maxUsd: Math.min(3, remaining()), timeoutSec })
+    const fixture = task.fixture ? join(dir, 'fixtures', task.fixture) : null
+    const { r, work } = await isolatedRun(task.prompt, condition, fixture, { maxUsd: Math.min(3, remaining()), timeoutSec })
     charge(r.costUsd)
+    trackRun(r.error)
     const pass = !r.error && verify(task.verify, work, dir, 120)
     rmSync(work, { recursive: true, force: true })
     log({ ...base, tier, condition: condition?.id ?? 'baseline', skillSha: condition?.sha, taskId: task.id, trial, pass, costUsd: r.costUsd, durationMs: r.durationMs, at: new Date().toISOString(), error: r.error })
-    return pass
+    return isInfraError(r.error) ? null : pass // null = not counted
   }
 
   // Baseline is re-run every batch so model drift is not mistaken for skill lift.
   let basePass = 0
   let baseN = 0
   for (const task of tasks) for (let t = 0; t < config.eval.trials; t++) {
-    if (await runTask(null, task, t)) basePass++
+    const ok = await runTask(null, task, t)
+    if (ok === null) continue
+    if (ok) basePass++
     baseN++
   }
+  if (baseN === 0) throw new Error('baseline produced no countable runs')
   const newBase = { passRate: basePass / baseN, n: baseN }
   const anomaly = !!result.baseline && Math.abs(newBase.passRate - result.baseline.passRate) > config.eval.anomalyThreshold
   result.baseline = newBase
@@ -298,9 +258,12 @@ async function runCategory(cat: Category, skills: Skill[], stat: Record<string, 
     let pass = 0
     let n = 0
     for (const task of tasks) for (let t = 0; t < config.eval.trials; t++) {
-      if (await runTask(s, task, t)) pass++
+      const ok = await runTask(s, task, t)
+      if (ok === null) continue
+      if (ok) pass++
       n++
     }
+    if (n === 0) continue
     const l = lift(pass, n, basePass, baseN)
     result.skills[s.id] = { ...result.skills[s.id], sha: s.sha, lift: { passRate: pass / n, n, ...l } }
     if (!anomaly) save()
@@ -308,7 +271,7 @@ async function runCategory(cat: Category, skills: Skill[], stat: Record<string, 
 
   if (anomaly) {
     // Hold: write next to the published file, never over it. A human (or a Claude routine) reviews.
-    writeJson(p('data/results', `${cat.id}.pending.json`), { ...result, updatedAt: new Date().toISOString() })
+    writeJson(p('data/results', `${cat.id}.${agent.id}.pending.json`), { ...result, updatedAt: new Date().toISOString() })
     console.warn(`[${cat.id}] ANOMALY: baseline moved more than ${config.eval.anomalyThreshold * 100} points. Results held.`)
     return true
   }

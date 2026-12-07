@@ -64,10 +64,14 @@ function copy(text: string) {
     <!-- Test results per category -->
     <section v-if="s.tested.length" class="mt-12">
       <h2 class="eyebrow mb-3">Test results</h2>
-      <div v-for="t in s.tested" :key="t.category" class="grid sm:grid-cols-3 gap-4 border-y border-rule py-4">
+      <div v-for="t in s.tested" :key="t.category + t.agent" class="grid sm:grid-cols-4 gap-4 border-y border-rule py-4">
         <div>
           <div class="eyebrow">category</div>
           <NuxtLink :to="`/category/${t.category}`" class="underline">{{ t.category }}</NuxtLink>
+        </div>
+        <div>
+          <div class="eyebrow">tested on</div>
+          <span class="num text-sm">{{ t.agent === 'gemini' ? 'Gemini CLI' : 'Claude Code' }} · {{ t.model }}</span>
         </div>
         <div>
           <div class="eyebrow">loads when relevant</div>
@@ -78,7 +82,7 @@ function copy(text: string) {
           <span class="num">{{ t.lift ? Math.round(t.lift.passRate * 100) + '%' : '—' }}</span>
         </div>
       </div>
-      <p class="text-xs text-muted mt-2">Model: <span class="num">{{ data.model }}</span>. <NuxtLink to="/methodology" class="underline">Methodology</NuxtLink></p>
+      <p class="text-xs text-muted mt-2">Results are per agent and model, never mixed. <NuxtLink to="/methodology" class="underline">Methodology</NuxtLink></p>
     </section>
 
     <!-- Static checks -->

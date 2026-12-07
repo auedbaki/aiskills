@@ -13,7 +13,6 @@ export default defineEventHandler((event) => {
     categories: data.categories.filter((c) => s.categories.includes(c.id)),
     related,
     sameCreator,
-    model: data.meta.model,
     queued: data.categories.some((c) => c.status === 'active' && s.categories.includes(c.id)),
   }
 })

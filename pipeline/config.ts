@@ -4,8 +4,19 @@
 export const config = {
   site: 'https://aiskills.auedbaki.com',
 
-  // Model the evals run on. Results are always stored with this ID and never mixed across models.
-  model: process.env.EVAL_MODEL ?? 'claude-sonnet-5-5',
+  // Which agent CLI runs the evals. Results are stored per agent + model and never mixed.
+  agent: (process.env.EVAL_AGENT ?? 'gemini') as 'claude' | 'gemini',
+  models: {
+    claude: process.env.CLAUDE_EVAL_MODEL ?? 'claude-sonnet-5-5',
+    gemini: process.env.GEMINI_EVAL_MODEL ?? 'gemini-3.5-flash',
+  },
+  // Gemini CLI reports tokens, not dollars. USD per million tokens, used only for the budget counter.
+  // Defaults are deliberately high (budget trips early rather than late). On the free tier real spend is $0.
+  // Set the real paid price with repo variables GEMINI_PRICE_IN / GEMINI_PRICE_OUT.
+  geminiPrice: {
+    inputPerM: Number(process.env.GEMINI_PRICE_IN ?? 1),
+    outputPerM: Number(process.env.GEMINI_PRICE_OUT ?? 6),
+  },
 
   budget: {
     perRunUsd: Number(process.env.MAX_USD_PER_RUN ?? 10),

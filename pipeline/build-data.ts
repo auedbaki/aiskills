@@ -20,10 +20,14 @@ const categories = readdirSync(p('benchmarks'))
   .filter((d) => existsSync(p('benchmarks', d, 'category.yaml')))
   .map((d) => readYaml<Category>(p('benchmarks', d, 'category.yaml')))
 
-const results: Record<string, CategoryResult> = {}
+// One result file per category per agent: data/results/<category>.<agent>.json (".pending" = held, not published).
+const results: Record<string, CategoryResult[]> = {}
+const resultFiles = existsSync(p('data/results')) ? readdirSync(p('data/results')) : []
 for (const c of categories) {
-  const r = readJson<CategoryResult | null>(p('data/results', `${c.id}.json`), null)
-  if (r) results[c.id] = r
+  results[c.id] = resultFiles
+    .filter((f) => f.startsWith(`${c.id}.`) && f.endsWith('.json') && !f.includes('.pending.'))
+    .map((f) => readJson<CategoryResult>(p('data/results', f), null as never))
+    .filter(Boolean)
 }
 
 function categoriesOf(s: Skill) {
@@ -34,10 +38,18 @@ const site = skills.map((s) => {
   const st = stat[s.id]
   const cats = categoriesOf(s)
   // Only results measured on the current version of the skill count.
-  const tested = cats
-    .map((c) => ({ category: c, r: results[c]?.skills[s.id] }))
-    .filter((x) => x.r && x.r.sha === s.sha)
-    .map((x) => ({ category: x.category, trigger: x.r!.trigger ?? null, lift: x.r!.lift ?? null }))
+  const tested = cats.flatMap((c) =>
+    (results[c] ?? [])
+      .map((run) => ({ run, r: run.skills[s.id] }))
+      .filter((x) => x.r && x.r.sha === s.sha)
+      .map((x) => ({
+        category: c,
+        agent: x.run.agent,
+        model: x.run.model,
+        trigger: x.r!.trigger ?? null,
+        lift: x.r!.lift ?? null,
+      })),
+  )
   return {
     id: s.id,
     name: s.name,
@@ -65,7 +77,7 @@ const meta = {
   skills: site.length,
   creators: new Set(site.map((s) => s.creator)).size,
   tested: site.filter((s) => s.tested.length).length,
-  model: config.model,
+  agents: [...new Set(Object.values(results).flat().map((r) => `${r.agent} · ${r.model}`))],
 }
 
 const out = {
@@ -76,10 +88,13 @@ const out = {
     description: c.description,
     status: c.status,
     members: site.filter((s) => s.categories.includes(c.id)).length,
-    baseline: results[c.id]?.baseline ?? null,
-    model: results[c.id]?.model ?? null,
-    cliVersion: results[c.id]?.cliVersion ?? null,
-    updatedAt: results[c.id]?.updatedAt ?? null,
+    runs: (results[c.id] ?? []).map((r) => ({
+      agent: r.agent,
+      model: r.model,
+      cliVersion: r.cliVersion,
+      baseline: r.baseline,
+      updatedAt: r.updatedAt,
+    })),
   })),
   skills: site,
 }

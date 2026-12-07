@@ -52,7 +52,8 @@ useSeoMeta({
     <h2 class="font-serif text-2xl mt-10">Limits</h2>
     <p class="mt-3">
       A task set covers part of what a skill does, so a skill can be useful in ways we do not measure. Lift is
-      measured on one model and agent at a time. Small samples give wide intervals; we would rather say
+      measured on one agent and model at a time (Gemini CLI first, Claude Code next), and results from different
+      agents are shown separately. Small samples give wide intervals; we would rather say
       "no clear change" than overstate a result.
     </p>
 

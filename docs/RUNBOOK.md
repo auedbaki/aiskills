@@ -15,7 +15,8 @@ Every job opens a GitHub issue on failure. That issue list is the only thing a h
 
 | Secret | What | Notes |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | Eval key | **Dedicated workspace, hard spend limit.** Never a personal key. Rotate every 90 days. |
+| `GEMINI_API_KEY` | Eval key (default agent: Gemini CLI) | Dedicated key, separate Google Cloud project with a spend cap. Never the key used for personal tools. Rotate every 90 days. |
+| `ANTHROPIC_API_KEY` | Eval key for Claude Code (not set yet) | **Dedicated workspace, hard spend limit.** Never a personal key. Rotate every 90 days. |
 | `CLOUDFLARE_API_TOKEN` | Worker deploy | Created from the "Edit Cloudflare Workers" template, limited to this account and the auedbaki.com zone. |
 | `CLOUDFLARE_ACCOUNT_ID` | Worker deploy | Not secret, stored as a secret for convenience. |
 
@@ -27,6 +28,8 @@ Every job opens a GitHub issue on failure. That issue list is the only thing a h
 | `MAX_USD_PER_MONTH` | 60 |
 | `LIFT_TOP_N` | 5 (per category) |
 | `TRIALS` | 3 |
+| `EVAL_AGENT` | gemini (scheduled runs) |
+| `GEMINI_PRICE_IN` / `GEMINI_PRICE_OUT` | 1 / 6 USD per million tokens. Deliberately high, only feeds the budget counter. Set real paid prices if billing is on. |
 
 Tune after the first real run: measure cost for 1 skill × 1 category before raising anything.
 
@@ -56,7 +59,8 @@ npm run generate        # static site → .output/public
 
 1. [x] GitHub repo `auedbaki/aiskills` created (public) and pushed.
 2. [x] Labels `autopilot` and `retest` created. Workflows are **disabled** until secrets exist (otherwise they fail nightly).
-3. [ ] Anthropic Console: new workspace "aiskills-eval", monthly spend limit (start $60), create key → repo secret `ANTHROPIC_API_KEY`.
+3. [x] `GEMINI_API_KEY` set; evals run on Gemini CLI first.
+3b. [ ] Anthropic Console (later, for Claude Code results): new workspace "aiskills-eval", monthly spend limit (start $60), create key → repo secret `ANTHROPIC_API_KEY`.
 4. [x] Cloudflare: site deployed as a static-assets Worker `aiskills` (Cloudflare now steers new Pages projects to Workers). Custom domain `aiskills.auedbaki.com` attached; Cloudflare manages its DNS record, which overrides the `*.auedbaki.com` wildcard (Vercel) for this name only. Config: `wrangler.jsonc`.
    - [x] `CLOUDFLARE_ACCOUNT_ID` secret set.
    - [x] `CLOUDFLARE_API_TOKEN` secret set ("Edit Cloudflare Workers" template, auedbaki.com zone).

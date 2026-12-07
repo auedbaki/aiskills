@@ -3,7 +3,7 @@ const { data } = await useFetch('/api/site/home')
 useSeoMeta({
   title: 'AI Skills Lab: do agent skills actually work?',
   ogTitle: 'Do AI agent skills actually work? We test them.',
-  description: 'Independent tests of AI agent skills. Same tasks, with and without the skill, scored by scripts. Results for Claude Code, with Codex and Gemini next.',
+  description: 'Independent tests of AI agent skills. Same tasks, with and without the skill, scored by scripts. Tested on Gemini CLI and Claude Code.',
 })
 </script>
 
