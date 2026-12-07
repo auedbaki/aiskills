@@ -4,7 +4,7 @@
   "model": "gemini-3.5-flash-lite",
   "cliVersion": "0.72.1",
   "methodVersion": 2,
-  "updatedAt": "2026-12-07T13:22:32.463Z",
+  "updatedAt": "2026-12-07T13:32:09.323Z",
   "baseline": null,
   "skills": {
     "anthropics-skills--xlsx": {
@@ -12,6 +12,20 @@
       "trigger": {
         "rate": 0.6,
         "n": 5
+      }
+    },
+    "github-awesome-copilot--convert-excel-to-md": {
+      "sha": "00d465f4dd13153075975c8601ebd4d161090f29",
+      "trigger": {
+        "rate": 0,
+        "n": 5
+      }
+    },
+    "github-awesome-copilot--convert-pdf-to-md": {
+      "sha": "e9f79ec57f596dbdc0b3bf2e863a4d8e54a61cce",
+      "trigger": {
+        "rate": 0,
+        "n": 4
       }
     }
   }
