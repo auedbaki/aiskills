@@ -2,7 +2,7 @@
 name: eval
 on:
   schedule:
-    - cron: '0 5 * * 1'   # weekly: trigger tests on new/changed skills
+    - cron: '0 9 * * *'   # daily: trigger tests, resumes where yesterday's quota stopped (cached per skill)
     - cron: '0 6 1 * *'   # monthly: lift tests, top N per category
   workflow_dispatch:
     inputs:
@@ -23,6 +23,7 @@ jobs:
       EVAL_AGENT: ${{ inputs.agent || vars.EVAL_AGENT || 'gemini' }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_EVAL_MODEL: ${{ vars.GEMINI_EVAL_MODEL }}
       GEMINI_PRICE_IN: ${{ vars.GEMINI_PRICE_IN || '1' }}
       GEMINI_PRICE_OUT: ${{ vars.GEMINI_PRICE_OUT || '6' }}
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -52,8 +53,9 @@ jobs:
           npm run eval -- --tier "$TIER" ${{ inputs.category && format('--category {0}', inputs.category) || '' }} ${{ inputs.skill && format('--skill {0}', inputs.skill) || '' }}
           code=$?
           echo "code=$code" >> "$GITHUB_OUTPUT"
-          # 3 = anomaly (results held), 4 = budget reached (partial saved). Both are handled below, not failures.
-          if [ $code -ne 0 ] && [ $code -ne 3 ] && [ $code -ne 4 ]; then exit $code; fi
+          # 3 = anomaly (held), 4 = budget reached (partial saved), 5 = agent failing with no progress.
+          # All three commit what exists and open an issue below; anything else is a crash.
+          if [ $code -ne 0 ] && [ $code -ne 3 ] && [ $code -ne 4 ] && [ $code -ne 5 ]; then exit $code; fi
       - name: Keep run logs for diagnosis (even on failure)
         if: always()
         uses: actions/upload-artifact@v4
@@ -74,6 +76,11 @@ jobs:
         if: steps.eval.outputs.code == '4'
         run: |
           gh issue create --title "Eval budget reached $(date -u +%F)" --body "Partial results saved. See data/spend.json." --label autopilot --assignee "${{ github.repository_owner }}"
+        env: { GH_TOKEN: '${{ github.token }}' }
+      - name: Agent failing issue
+        if: steps.eval.outputs.code == '5'
+        run: |
+          gh issue create --title "Eval agent failing $(date -u +%F)" --body "Every agent run errored (key, model or quota). See ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" --label autopilot --assignee "${{ github.repository_owner }}"
         env: { GH_TOKEN: '${{ github.token }}' }
       - name: Failure issue
         if: failure()

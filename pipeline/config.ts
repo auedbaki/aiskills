@@ -7,8 +7,9 @@ export const config = {
   // Which agent CLI runs the evals. Results are stored per agent + model and never mixed.
   agent: (process.env.EVAL_AGENT ?? 'gemini') as 'claude' | 'gemini',
   models: {
-    claude: process.env.CLAUDE_EVAL_MODEL ?? 'claude-sonnet-5-5',
-    gemini: process.env.GEMINI_EVAL_MODEL ?? 'gemini-3.5-flash',
+    claude: process.env.CLAUDE_EVAL_MODEL || 'claude-sonnet-5-5',
+    // Flash-Lite: larger free-tier quota. Change via repo variable GEMINI_EVAL_MODEL (results are kept per model).
+    gemini: process.env.GEMINI_EVAL_MODEL || 'gemini-3.5-flash-lite',
   },
   // Gemini CLI reports tokens, not dollars. USD per million tokens, used only for the budget counter.
   // Defaults are deliberately high (budget trips early rather than late). On the free tier real spend is $0.

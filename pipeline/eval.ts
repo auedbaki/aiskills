@@ -3,7 +3,8 @@
 //   tier=lift:    same tasks with and without the skill, scored by a verifier script. (expensive)
 //
 // Real runs only inside a sandbox (CI container, AISKILLS_SANDBOX=1). Locally use --dry-run.
-// Exit codes: 0 ok, 1 error, 3 anomaly (results held), 4 budget reached (partial results saved).
+// Exit codes: 0 ok (also: quota hit after progress, finished skills saved), 1 error, 3 anomaly (results held),
+// 4 budget reached (partial results saved), 5 agent failing with no progress (real breakage).
 import { execSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync, appendFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -37,6 +38,7 @@ const tier = args.tier as 'trigger' | 'lift'
 const dryRun = args['dry-run']!
 
 class BudgetReached extends Error {}
+class AgentFailing extends Error {}
 
 // Agent/API errors (bad model, quota, auth) must never be scored as "skill did not load" or "task failed".
 // Timeouts are different: the agent ran and was too slow, which is a real failure.
@@ -52,7 +54,7 @@ function trackRun(error?: string) {
   }
   // Fail fast once enough runs exist to judge: more than 20% broken means results would be junk.
   if (runs >= 5 && infraErrors / runs > 0.2) {
-    throw new Error(`agent runs failing (${infraErrors}/${runs}), nothing saved for this batch. First error: ${firstInfraError}`)
+    throw new AgentFailing(`agent runs failing (${infraErrors}/${runs}). First error: ${firstInfraError}`)
   }
 }
 
@@ -136,6 +138,13 @@ async function main() {
     if (e instanceof BudgetReached) {
       console.warn(`budget reached: run $${runSpent.toFixed(2)}, month $${(spend[month] ?? 0).toFixed(2)}`)
       process.exit(4)
+    }
+    if (e instanceof AgentFailing) {
+      // Skills finished before the failure are already saved; the unfinished one is discarded.
+      // Free-tier quota running out mid-batch is expected: stop quietly, the next scheduled run resumes.
+      const progressed = runs - infraErrors
+      console.warn(`${e.message}. ${progressed > 0 ? 'Finished skills saved; next run resumes.' : 'No progress at all.'}`)
+      process.exit(progressed > 0 ? 0 : 5)
     }
     throw e
   }
