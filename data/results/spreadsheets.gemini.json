@@ -4,7 +4,7 @@
   "model": "gemini-3.5-flash-lite",
   "cliVersion": "0.72.1",
   "methodVersion": 2,
-  "updatedAt": "2026-12-07T13:32:09.323Z",
+  "updatedAt": "2026-12-08T21:24:05.559Z",
   "baseline": null,
   "skills": {
     "anthropics-skills--xlsx": {
@@ -26,6 +26,27 @@
       "trigger": {
         "rate": 0,
         "n": 4
+      }
+    },
+    "github-awesome-copilot--convert-word-to-md": {
+      "sha": "482778eaa29eb9aa228268b478b566bee9661884",
+      "trigger": {
+        "rate": 0,
+        "n": 5
+      }
+    },
+    "nanocoai-nanoclaw--add-anydoc": {
+      "sha": "f9dc0b253113ed2b0790d72f22fba374accc92e9",
+      "trigger": {
+        "rate": 0.2,
+        "n": 5
+      }
+    },
+    "nanocoai-nanoclaw--convert-documents-to-markdown": {
+      "sha": "600f9d88fd08141a3b19e2f9548a2f6350466916",
+      "trigger": {
+        "rate": 0,
+        "n": 3
       }
     }
   }
