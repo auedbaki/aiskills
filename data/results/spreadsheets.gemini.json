@@ -4,7 +4,7 @@
   "model": "gemini-3.5-flash-lite",
   "cliVersion": "0.72.1",
   "methodVersion": 2,
-  "updatedAt": "2026-12-08T21:24:05.559Z",
+  "updatedAt": "2026-12-09T23:56:13.535Z",
   "baseline": null,
   "skills": {
     "anthropics-skills--xlsx": {
@@ -47,6 +47,13 @@
       "trigger": {
         "rate": 0,
         "n": 3
+      }
+    },
+    "microsoft-skills--azure-ai-translation-document-py": {
+      "sha": "64da88e8a88f1ff64c38261c0ca0df09544f3b70",
+      "trigger": {
+        "rate": 0,
+        "n": 4
       }
     }
   }
