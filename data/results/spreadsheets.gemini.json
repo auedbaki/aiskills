@@ -4,7 +4,7 @@
   "model": "gemini-3.5-flash-lite",
   "cliVersion": "0.72.1",
   "methodVersion": 2,
-  "updatedAt": "2026-12-09T23:56:13.535Z",
+  "updatedAt": "2026-12-11T02:49:38.590Z",
   "baseline": null,
   "skills": {
     "anthropics-skills--xlsx": {
@@ -53,6 +53,90 @@
       "sha": "64da88e8a88f1ff64c38261c0ca0df09544f3b70",
       "trigger": {
         "rate": 0,
+        "n": 4
+      }
+    },
+    "magnus919-agent-skills--anydoc": {
+      "sha": "d7d692863f6d68f2b09092c26e9eb43ee220f64b",
+      "trigger": {
+        "rate": 0,
+        "n": 5
+      }
+    },
+    "magnus919-agent-skills--documents": {
+      "sha": "5f966823de89571f8fcfcee1aab3dae99eba5ead",
+      "trigger": {
+        "rate": 1,
+        "n": 5
+      }
+    },
+    "cherryhq-cherry-studio--office-transform": {
+      "sha": "8c8ce1dded78c4a2a2ba8461fe2dcf303cde68ec",
+      "trigger": {
+        "rate": 0.5,
+        "n": 2
+      }
+    },
+    "sickn33-agentic-awesome-skills--office-productivity": {
+      "sha": "c88fc8873ea1101e57bbe82b275ee02dadf1bc06",
+      "trigger": {
+        "rate": 1,
+        "n": 5
+      }
+    },
+    "wanshuiyin-auto-claude-code-research-in-sleep--skills-citation-crosscheck": {
+      "sha": "70a760bdec1c943e6bb92532d779741a299a5c2b",
+      "trigger": {
+        "rate": 0,
+        "n": 5
+      }
+    },
+    "wanshuiyin-auto-claude-code-research-in-sleep--skills-skills-codex-citation-crosscheck": {
+      "sha": "2c7cc485be5cc6df5e8bcaf8154f17042c89ad65",
+      "trigger": {
+        "rate": 0,
+        "n": 4
+      }
+    },
+    "zebbern-claude-code-guide--dataset-quality-audit": {
+      "sha": "8f95c15a1c2f19f0fad6f65109a8d01b85d6e4a8",
+      "trigger": {
+        "rate": 0,
+        "n": 5
+      }
+    },
+    "zebbern-claude-code-guide--regression-modeler": {
+      "sha": "00641f25063d1fa74cd7bd4787cea3bf55ea07db",
+      "trigger": {
+        "rate": 0,
+        "n": 3
+      }
+    },
+    "elementalsouls-claude-osint--osint-autopilot": {
+      "sha": "e1b4ef14458799be84ae33f579e756b3ff7a32de",
+      "trigger": {
+        "rate": 0,
+        "n": 3
+      }
+    },
+    "alchaincyf-huashu-skills--huashu-data-pro": {
+      "sha": "5d1af306594e5c215a6cc92672ea0ef05dc6cb56",
+      "trigger": {
+        "rate": 0.4,
+        "n": 5
+      }
+    },
+    "leoyeai-agent-master-skills--achievement-qztc": {
+      "sha": "e19aab39255189fea4339e3e3777524601061190",
+      "trigger": {
+        "rate": 0.4,
+        "n": 5
+      }
+    },
+    "leoyeai-agent-master-skills--afrexai-spreadsheet-master": {
+      "sha": "f4980779f6912d3f86f66d9676cea9550b779fc3",
+      "trigger": {
+        "rate": 0.25,
         "n": 4
       }
     }
