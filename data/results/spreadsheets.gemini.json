@@ -4,7 +4,7 @@
   "model": "gemini-3.5-flash-lite",
   "cliVersion": "0.72.1",
   "methodVersion": 2,
-  "updatedAt": "2026-12-11T02:49:38.590Z",
+  "updatedAt": "2026-12-17T15:46:55.176Z",
   "baseline": null,
   "skills": {
     "anthropics-skills--xlsx": {
@@ -138,6 +138,13 @@
       "trigger": {
         "rate": 0.25,
         "n": 4
+      }
+    },
+    "magnus919-agent-skills--compliance-sox": {
+      "sha": "9f383050bc914831b530eda402a93e4c95ae98cf",
+      "trigger": {
+        "rate": 0.2,
+        "n": 5
       }
     }
   }
