@@ -4,7 +4,7 @@
   "model": "gemini-3.5-flash-lite",
   "cliVersion": "0.72.1",
   "methodVersion": 2,
-  "updatedAt": "2026-12-17T15:46:55.176Z",
+  "updatedAt": "2026-12-22T16:35:30.881Z",
   "baseline": null,
   "skills": {
     "anthropics-skills--xlsx": {
@@ -71,14 +71,14 @@
       }
     },
     "cherryhq-cherry-studio--office-transform": {
-      "sha": "8c8ce1dded78c4a2a2ba8461fe2dcf303cde68ec",
+      "sha": "1c080e9d5cc8e060286a2ace5c525bf4c0174a7b",
       "trigger": {
-        "rate": 0.5,
-        "n": 2
+        "rate": 0.6,
+        "n": 5
       }
     },
     "sickn33-agentic-awesome-skills--office-productivity": {
-      "sha": "c88fc8873ea1101e57bbe82b275ee02dadf1bc06",
+      "sha": "aa93af0d084cce72cb74aa5b782e13eb17496815",
       "trigger": {
         "rate": 1,
         "n": 5
