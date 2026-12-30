@@ -4,7 +4,7 @@
   "model": "gemini-3.5-flash-lite",
   "cliVersion": "0.72.1",
   "methodVersion": 2,
-  "updatedAt": "2026-12-22T16:35:30.881Z",
+  "updatedAt": "2026-12-30T16:53:18.515Z",
   "baseline": null,
   "skills": {
     "anthropics-skills--xlsx": {
@@ -85,7 +85,7 @@
       }
     },
     "wanshuiyin-auto-claude-code-research-in-sleep--skills-citation-crosscheck": {
-      "sha": "70a760bdec1c943e6bb92532d779741a299a5c2b",
+      "sha": "b5bb502a1d4d0c0975b3b2d2a50086dd3225cb0c",
       "trigger": {
         "rate": 0,
         "n": 5
